@@ -25,6 +25,7 @@ namespace CorbolFile
             Console.WriteLine("    atteso: " + e);
         }
 
+        [STAThread]
         static int Main(string[] args)
         {
             L.Set("it");
@@ -115,6 +116,8 @@ namespace CorbolFile
             var many = Enumerable.Range(1, 20).Select(i => @"\\PC" + i).ToList();
             Check("al massimo " + NetPlaces.MaxRecent, NetPlaces.AddRecent(many, @"\\NUOVO").Count, NetPlaces.MaxRecent);
 
+            ShareChecks();
+
             Console.WriteLine(fail == 0 ? "Tutti i " + total + " controlli passati." : fail + " controlli falliti su " + total + ".");
             if (args.Contains("--live")) Live();
             int shot = Array.IndexOf(args, "--shot");
@@ -127,7 +130,10 @@ namespace CorbolFile
         static void Shot(string dir)
         {
             System.Windows.Forms.Application.EnableVisualStyles();
+            System.Windows.Forms.Application.ThreadException += (s, e) => { Console.WriteLine("ERRORE: " + e.Exception); Environment.Exit(2); };
             Settings.Load();
+            // prima la finestra principale: fuori da Application.Run, dopo la chiusura di un'altra finestra il suo costruttore si blocca
+            L.Set("it");
             var f = new MainForm(null) { StartPosition = System.Windows.Forms.FormStartPosition.Manual, Location = new System.Drawing.Point(-5000, -5000), ShowInTaskbar = false };
             f.WindowState = System.Windows.Forms.FormWindowState.Normal;
             f.Size = new System.Drawing.Size(1200, 760);
@@ -145,8 +151,176 @@ namespace CorbolFile
                 f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
                 bmp.Save(System.IO.Path.Combine(dir, "corbolfile-rete.png"), System.Drawing.Imaging.ImageFormat.Png);
             }
+            // finestre della condivisione con uno stato inventato (nessun PowerShell, niente da amministratore)
+            foreach (var lang in new[] { "it", "en" })
+            {
+                L.Set(lang);
+                var pub = ShareAdmin.ParseStatus("NET|7|Public|Internet|Casa-WiFi|Wi-Fi\nFW|1|0\nSRV|Running\n" + Status1.Replace("\r", "").Split('\n').Where(l => l.StartsWith("SHARE")).Aggregate("", (a, l) => a + l + "\n") + "END");
+                var sf = new ShareForm(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Da condividere"), pub);
+                Photo(sf, System.IO.Path.Combine(dir, "condividi-" + lang + ".png"), null);
+                var sf2 = new ShareForm(@"D:\Lavoro", ShareAdmin.ParseStatus(Status1));
+                Photo(sf2, System.IO.Path.Combine(dir, "condividi-fatto-" + lang + ".png"), frm =>
+                {
+                    var rbNew = frm.Controls.OfType<System.Windows.Forms.Panel>().SelectMany(p => p.Controls.OfType<System.Windows.Forms.RadioButton>()).Last();
+                    rbNew.Checked = true;
+                    var boxes = frm.Controls.OfType<System.Windows.Forms.Panel>().SelectMany(p => p.Controls.OfType<System.Windows.Forms.TextBox>()).ToList();
+                    boxes[1].Text = boxes[2].Text = "password1";
+                    frm.AcceptButton.PerformClick();
+                });
+                Photo(new SharesForm(ShareAdmin.ParseStatus(Status1)), System.IO.Path.Combine(dir, "condivise-" + lang + ".png"), null);
+            }
+            L.Set("it");
             Console.WriteLine("Foto in " + dir);
             Environment.Exit(fail == 0 ? 0 : 1);
+        }
+
+        static readonly string Status1 =
+            "NET|12|Private|Internet|Casa-WiFi|Wi-Fi\r\n" +
+            "NET|31|Public|NoTraffic|Rete non identificata|vEthernet (Default Switch)\r\n" +
+            "FW|1|0\r\n" +
+            "SRV|Running\r\n" +
+            "SHARE|Foto|C:\\Users\\mauro\\Pictures\\Foto|Read:TER-NB-MC\\mauro\r\n" +
+            "SHARE|Lavoro|D:\\Lavoro|Change:TER-NB-MC\\condivisione*Read:TER-NB-MC\\mauro\r\n" +
+            "SHARE|Pubblica|D:\\Pubblica|Full:Everyone\r\n" +
+            "END\r\n";
+
+        static void ShareChecks()
+        {
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+            Section("cartelle da non condividere");
+            Check("disco intero", ShareAdmin.BadFolder(@"C:\") != null, true);
+            Check("disco senza barra", ShareAdmin.BadFolder("D:") != null, true);
+            Check("Windows", ShareAdmin.BadFolder(win) != null, true);
+            Check("System32", ShareAdmin.BadFolder(System.IO.Path.Combine(win, "System32")) != null, true);
+            Check("Programmi", ShareAdmin.BadFolder(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)) != null, true);
+            Check("ProgramData", ShareAdmin.BadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)) != null, true);
+            Check("AppData", ShareAdmin.BadFolder(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CorbolFile")) != null, true);
+            Check("profilo intero", ShareAdmin.BadFolder(profile) != null, true);
+            Check("profilo con la barra", ShareAdmin.BadFolder(profile + "\\") != null, true);
+            Check("C:\\Users", ShareAdmin.BadFolder(System.IO.Path.GetDirectoryName(profile)) != null, true);
+            Check("cartella di rete", ShareAdmin.BadFolder(@"\\PC\Documenti") != null, true);
+            Check("vuoto", ShareAdmin.BadFolder("") != null, true);
+            Check("Documenti va bene", ShareAdmin.BadFolder(docs), null);
+            Check("sottocartella del profilo", ShareAdmin.BadFolder(System.IO.Path.Combine(profile, "Da condividere")), null);
+            Check("cartella su D:", ShareAdmin.BadFolder(@"D:\Lavoro"), null);
+            Check("C:\\WindowsOld non è Windows",ShareAdmin.BadFolder(win + "Old\\Foto"), null);
+
+            Section("nome sulla rete");
+            Check("nome della cartella", ShareAdmin.NameFrom(@"D:\Lavoro", null), "Lavoro");
+            Check("caratteri vietati", ShareAdmin.NameFrom(@"D:\Foto [2026], mare+monti", null), "Foto _2026__ mare_monti");
+            Check("senza $ finale", ShareAdmin.NameFrom(@"D:\Segreta$", null), "Segreta");
+            Check("già usato", ShareAdmin.NameFrom(@"D:\Lavoro", new[] { "lavoro", "Lavoro 2" }), "Lavoro 3");
+            Check("barra finale", ShareAdmin.NameFrom(@"D:\Lavoro\", null), "Lavoro");
+            Check("troppo lungo", ShareAdmin.NameFrom(@"D:\" + new string('a', 100), null).Length, 70);
+            Check("nome valido", ShareAdmin.BadName("Lavoro", new[] { "Foto" }), null);
+            Check("nome vuoto", ShareAdmin.BadName("  ", null) != null, true);
+            Check("nome con /", ShareAdmin.BadName("a/b", null) != null, true);
+            Check("nome con $ finale", ShareAdmin.BadName("Lavoro$", null) != null, true);
+            Check("nome già usato", ShareAdmin.BadName("foto", new[] { "Foto" }) != null, true);
+            Check("nome di 81 caratteri", ShareAdmin.BadName(new string('a', 81), null) != null, true);
+
+            Section("utente e password");
+            Check("utente valido", ShareAdmin.BadUser("condivisione"), null);
+            Check("utente vuoto", ShareAdmin.BadUser("") != null, true);
+            Check("utente di 21 caratteri", ShareAdmin.BadUser(new string('u', 21)) != null, true);
+            Check("utente con @", ShareAdmin.BadUser("a@b") != null, true);
+            Check("utente come il PC", ShareAdmin.BadUser(Environment.MachineName.ToLowerInvariant()) != null, true);
+            Check("utente di soli punti", ShareAdmin.BadUser("...") != null, true);
+            Check("password corta", ShareAdmin.BadPassword("1234567", "1234567") != null, true);
+            Check("password diverse", ShareAdmin.BadPassword("12345678", "12345679") != null, true);
+            Check("password giusta", ShareAdmin.BadPassword("12345678", "12345678"), null);
+            Check("utente senza PC", ShareAdmin.UserPart(@"TER-NB-MC\mauro"), "mauro");
+            Check("utente già senza PC", ShareAdmin.UserPart("Everyone"), "Everyone");
+
+            Section("testi per PowerShell");
+            Check("apice", ShareAdmin.Ps("L'archivio"), "'L''archivio'");
+            Check("apice tipografico", ShareAdmin.Ps("L\u2019archivio"), "'L\u2019\u2019archivio'");
+            Check("dollaro resta testo", ShareAdmin.Ps("$env:x"), "'$env:x'");
+
+            Section("stato della rete");
+            var st = ShareAdmin.ParseStatus(Status1);
+            Check("reti lette", st.Nets.Count, 2);
+            Check("conta solo quella con Internet", string.Join(",", st.Main.Select(n => n.Name)), "Casa-WiFi");
+            Check("nessuna rete pubblica che conti", st.PublicNets.Count, 0);
+            Check("firewall: regole trovate", st.FwKnown, true);
+            Check("firewall: spente", st.FwOn, false);
+            Check("servizio Server", st.Server, "Running");
+            Check("condivisioni", string.Join(",", st.Shares.Select(s => s.Name)), "Foto,Lavoro,Pubblica");
+            Check("sola lettura", st.Shares[0].Writable, false);
+            Check("lettura e scrittura", st.Shares[1].Writable, true);
+            Check("utenti", string.Join(",", st.Shares[1].Users), "mauro,condivisione");
+            Check("Everyone", string.Join(",", st.Shares[2].Users), "Everyone");
+            Check("indirizzo", st.Shares[0].Unc, @"\\" + Environment.MachineName + @"\Foto");
+            Check("letto tutto", st.Error, "");
+            Check("risposta troncata", ShareAdmin.ParseStatus("NET|1|Private|Internet|a|b").Error.Length > 0, true);
+            var pub = ShareAdmin.ParseStatus("NET|7|Public|Internet|Bar|Wi-Fi\nFW|1|1\nSRV|Running\nEND");
+            Check("rete pubblica", string.Join(",", pub.PublicNets.Select(n => n.Index)), "7");
+            var desc = ShareAdmin.Describe(pub);
+            Check("descrizione: rete pubblica da sistemare", desc[0].Item2, false);
+            Check("descrizione: firewall a posto", desc[1].Item2, true);
+            var dom = ShareAdmin.ParseStatus("NET|3|DomainAuthenticated|Internet|corp.local|Ethernet\nFW|1|1\nSRV|Running\nEND");
+            Check("rete aziendale", dom.Domain, true);
+            Check("descrizione del firewall spento", ShareAdmin.Describe(st).Last().Item2, false);
+            var stopped = ShareAdmin.ParseStatus("NET|3|Private|Internet|Casa|Wi-Fi\nFW|1|1\nSRV|Stopped\nEND");
+            Check("servizio fermo segnalato", ShareAdmin.Describe(stopped).Count, 3);
+
+            Section("utente da eliminare");
+            Check("usato anche da un'altra condivisione", ShareAdmin.OrphanUser(st.Shares[0], st.Shares, new[] { "mauro" }), null);
+            Check("creato da CorbolFile e usato solo qui", ShareAdmin.OrphanUser(st.Shares[1], st.Shares, new[] { "condivisione" }), "condivisione");
+            Check("non creato da CorbolFile", ShareAdmin.OrphanUser(st.Shares[2], st.Shares, new[] { "condivisione" }), null);
+
+            Section("script da amministratore");
+            byte[] entropy;
+            var req = new ShareRequest { Path = @"D:\L'archivio", Name = "Archivio", Account = Environment.MachineName + @"\condivisione", Write = false, NewUser = true, Password = "Segreta-123!" };
+            string script = ShareAdmin.ShareScript(req, @"C:\Temp\r.txt", out entropy);
+            Check("la password non c'è in chiaro", script.Contains("Segreta-123!"), false);
+            Check("sola lettura", script.Contains("-ReadAccess $acc"), true);
+            Check("mai Everyone", script.Contains("Everyone"), false);
+            Check("percorso con l'apice", script.Contains(@"'D:\L''archivio'"), true);
+            Check("permessi di lettura della cartella", script.Contains(":(OI)(CI)RX"), true);
+            Check("utente nascosto all'accesso", script.Contains("SpecialAccounts\\UserList"), true);
+            Check("niente rete privata non chiesta", script.Contains("Set-NetConnectionProfile"), false);
+            Check("firewall solo per le reti private", script.Contains("-match 'Private'"), true);
+            var enc = System.Text.RegularExpressions.Regex.Match(script, @"FromBase64String\('([^']+)'\), \[Convert\]::FromBase64String\('([^']+)'\)");
+            Check("password cifrata presente", enc.Success, true);
+            if (enc.Success)
+            {
+                var plain = System.Security.Cryptography.ProtectedData.Unprotect(Convert.FromBase64String(enc.Groups[1].Value), Convert.FromBase64String(enc.Groups[2].Value), System.Security.Cryptography.DataProtectionScope.LocalMachine);
+                Check("si decifra con l'entropy dello script", System.Text.Encoding.UTF8.GetString(plain), "Segreta-123!");
+            }
+            var req2 = new ShareRequest { Path = @"D:\Lavoro", Name = "Lavoro", Account = @"TER-NB-MC\mauro", Write = true, MakePrivate = true, PrivateIndexes = new List<string> { "7" } };
+            string s2 = ShareAdmin.ShareScript(req2, @"C:\Temp\r.txt", out entropy);
+            Check("lettura e scrittura", s2.Contains("-ChangeAccess $acc"), true);
+            Check("utente esistente: nessun utente nuovo", s2.Contains("New-LocalUser"), false);
+            Check("utente esistente: permessi della cartella invariati", s2.Contains("icacls"), false);
+            Check("rete resa privata", s2.Contains("Set-NetConnectionProfile -InterfaceIndex 7 -NetworkCategory Private"), true);
+            bool threw = false;
+            try { ShareAdmin.ShareScript(new ShareRequest { Path = "D:\\x", Name = "x", Account = "a\\b", MakePrivate = true, PrivateIndexes = new List<string> { "7; rm" } }, "r", out entropy); }
+            catch (FormatException) { threw = true; }
+            Check("indice di rete non numerico rifiutato", threw, true);
+            string un = ShareAdmin.UnshareScript(st.Shares[1], "condivisione", @"C:\Temp\r.txt");
+            Check("smetti: rimuove la condivisione", un.Contains("Remove-SmbShare -Name 'Lavoro' -Force"), true);
+            Check("smetti: elimina l'utente", un.Contains("Remove-LocalUser"), true);
+            Check("smetti senza utente", ShareAdmin.UnshareScript(st.Shares[0], null, "r").Contains("Remove-LocalUser"), false);
+        }
+
+        static void Photo(System.Windows.Forms.Form f, string file, Action<System.Windows.Forms.Form> act)
+        {
+            f.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+            f.Location = new System.Drawing.Point(-5000, -5000);
+            f.Show();
+            for (int i = 0; i < 10; i++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(20); }
+            if (act != null) { act(f); for (int i = 0; i < 10; i++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(20); } }
+            using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height))
+            {
+                f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            f.Close();
+            f.Dispose();
         }
 
         // Cartelle condivise vere: di questo PC e, se CorbolIp è aperta, dei PC che trova (non è un test: si guarda cosa esce)
@@ -165,6 +339,13 @@ namespace CorbolFile
                 catch (Exception ex) { Console.WriteLine("CorbolIp: " + ex.Message); }
             }
             else Console.WriteLine("CorbolIp non è aperta: provo solo questo PC.");
+            var sw0 = System.Diagnostics.Stopwatch.StartNew();
+            var st = ShareAdmin.Status();
+            Console.WriteLine("Stato in " + sw0.ElapsedMilliseconds + " ms" + (st.Error.Length > 0 ? ", errore: " + st.Error : ""));
+            foreach (var n in st.Nets) Console.WriteLine("  rete " + n.Index + " " + n.Category + " " + n.Connectivity + " «" + n.Name + "» " + n.Alias);
+            Console.WriteLine("  firewall: regole " + st.FwKnown + ", attive " + st.FwOn + "; Server: " + st.Server);
+            foreach (var s in st.Shares) Console.WriteLine("  condivisa " + s.Unc + " = " + s.Path + " (" + string.Join(", ", s.Users) + (s.Writable ? ", scrittura" : "") + ")");
+            foreach (var d in ShareAdmin.Describe(st)) Console.WriteLine("  " + (d.Item2 ? "ok " : "!  ") + d.Item1);
             foreach (var s in servers)
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();

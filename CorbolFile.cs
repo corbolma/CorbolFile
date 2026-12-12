@@ -422,6 +422,7 @@ namespace CorbolFile
                        (NetPlaces.LastError.Length > 0 ? "\n" + NetPlaces.LastError : ""),
                        () => NetPlaces.Search(true));
             action(L.T("Apri un PC...", "Open a PC..."), L.T("Scrivi il nome o l'indirizzo IP di un PC della rete", "Type the name or IP address of a PC on the network"), OpenPcPrompt);
+            action(L.T("Condivise da questo PC...", "Shared by this PC..."), L.T("Le cartelle di questo PC che gli altri possono aprire", "The folders of this PC that the others can open"), ShowShares);
             places.ExpandAll();
             places.ShowNodeToolTips = true;
             places.SelectedNode = null;
@@ -462,6 +463,17 @@ namespace CorbolFile
                 m.Items.Add(L.T("Togli dai recenti", "Remove from recent"), null, delegate { NetPlaces.Forget(p); });
             MenuScreen.Keep(m);
             m.Show(pt);
+        }
+
+        void ShareFolder(string path)
+        {
+            using (var f = new ShareForm(path)) f.ShowDialog(this);
+        }
+
+        void ShowShares()
+        {
+            using (var f = new SharesForm())
+                if (f.ShowDialog(this) == DialogResult.OK && f.OpenPath != null) { active.Navigate(f.OpenPath); active.List.Focus(); }
         }
 
         // "Apri un PC...": nome o indirizzo IP, con o senza \\ davanti
@@ -587,6 +599,7 @@ namespace CorbolFile
             var more = moreButton = new ToolStripDropDownButton("⋯") { Alignment = ToolStripItemAlignment.Right, ShowDropDownArrow = false, ToolTipText = L.T("Altro", "More") };
             more.DropDownItems.Add(L.T("Assistente IA…", "AI assistant…"), null, delegate { AiDialog(); });
             more.DropDownItems.Add(Corbol.Link.OpenInMenu(L.T("App Corbol", "Corbol apps"), null));
+            more.DropDownItems.Add(L.T("Cartelle condivise da questo PC…", "Folders shared by this PC…"), null, delegate { ShowShares(); });
             var hidden = new ToolStripMenuItem(L.T("Mostra file nascosti", "Show hidden files") + "\tCtrl+H") { Checked = FilePane.ShowHidden };
             hidden.Click += delegate { ToggleHidden(); hidden.Checked = FilePane.ShowHidden; };
             more.DropDownItems.Add(hidden);
@@ -906,6 +919,8 @@ namespace CorbolFile
                 var selPaths = pane.SelectedPaths();
                 menu.Items.Add(Corbol.Link.OpenInMenu(() => selPaths));
                 if (first.IsDir) add(L.T("Calcola dimensione", "Compute size"), L.T("Spazio", "Space"), () => pane.ComputeSizes(sel));
+                if (first.IsDir && first.Kind == EntryKind.Dir && sel.Count == 1 && !first.Path.StartsWith(@"\\") && !Files.IsNetwork(first.Path))
+                    add(L.T("Condividi sulla rete…", "Share on the network…"), "", () => ShareFolder(first.Path));
                 sep();
                 add(L.T("Proprietà", "Properties"), "Alt+Invio", Properties);
             }
@@ -930,6 +945,8 @@ namespace CorbolFile
                     add(L.T("Apri in Esplora file", "Open in File Explorer"), "", () => Shell.ShowInExplorer(pane.Path));
                     var here = pane.Path;
                     menu.Items.Add(Corbol.Link.OpenInMenu(L.T("Apri la cartella in", "Open the folder in"), () => new[] { here }));
+                    if (!pane.Path.StartsWith(@"\\") && !Files.IsNetwork(pane.Path) && pane.Path.Length > 3)
+                        add(L.T("Condividi questa cartella sulla rete…", "Share this folder on the network…"), "", () => ShareFolder(pane.Path));
                     add(L.T("Proprietà della cartella", "Folder properties"), "", () => Shell.Properties(this, pane.Path));
                 }
             }

@@ -18,7 +18,7 @@ if not exist tests mkdir tests
 "%CSC%" /nologo /codepage:65001 /target:exe /nowarn:1701,0162,0168,0169,0219,0414,0649 /out:tests\NetTests.exe /main:CorbolFile.NetTests ^
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll ^
   /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll %WINRT% ^
-  CorbolFile.cs FilePane.cs Files.cs Shell.cs Preview.cs FileAi.cs Assistant.cs Tools.cs Ai.cs AiLocal.cs Semantic.cs Lang.cs Updater.cs Version.cs CorbolLink.cs Net.cs ^
+  CorbolFile.cs FilePane.cs Files.cs Shell.cs Preview.cs FileAi.cs Assistant.cs Tools.cs Ai.cs AiLocal.cs Semantic.cs Lang.cs Updater.cs Version.cs CorbolLink.cs Net.cs Share.cs ^
   tests\NetTests.cs
 if errorlevel 1 (
   echo Compilazione dei test fallita.

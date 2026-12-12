@@ -37,6 +37,15 @@ Di solito il login è scaduto: apri un terminale, avvia `claude` e rifai il logi
 ### L'assistente locale è lento
 Su processore un modello da 8-9 miliardi di parametri scrive lentamente e il primo avvio carica 6 GB dal disco. Attiva **Usa la scheda video** se il PC ne ha una adatta, oppure usa Claude per le richieste complesse.
 
+### Come passo dei file da un PC all'altro?
+Se l'altro PC ha CorbolFile: lì apri **Ricevi file da un PC...**, qui tasto destro → **Invia a un PC...** e controllate che il codice di 6 cifre sia lo stesso. Altrimenti condividi una cartella (**Condividi sulla rete...**) e dall'altro PC aprila con `\\NOMEPC\Nome`. Vedi [[Rete e scambio di file|Rete-e-scambio-file]].
+
+### Perché serve una rete privata?
+Su una rete pubblica (bar, albergo, aeroporto) Windows nasconde il PC agli altri, ed è giusto così. CorbolFile condivide e riceve solo su reti private: rendi privata solo la rete di casa o dell'ufficio.
+
+### L'invio diretto è sicuro?
+I file viaggiano cifrati e firmati; il codice di 6 cifre uguale sui due schermi garantisce che stai parlando proprio con quel PC. Chi riceve accetta ogni invio, ascolta solo mentre la finestra è aperta (al massimo 10 minuti per volta) e non sovrascrive mai niente.
+
 ### CorbolFile è in inglese (o in italiano) ma voglio l'altra lingua
 Di default segue la lingua di Windows. **⋯ → Lingua / Language** e scegli. Vuoi un'altra lingua? Vedi [[Lingue e traduzioni|Lingue-e-traduzioni]].
 
@@ -44,6 +53,7 @@ Di default segue la lingua di Windows. **⋯ → Lingua / Language** e scegli. V
 Non c'è telemetria. Le uniche connessioni sono:
 - il controllo degli aggiornamenti, una volta al giorno su `api.github.com` (si spegne da **⋯ → Controlla automaticamente**), e il download dell'installer da GitHub quando lo confermi;
 - l'assistente, solo quando lo usi, verso il servizio che hai scelto (con l'assistente locale niente esce dal PC);
-- il download dei modelli locali (Hugging Face) e di llama.cpp (GitHub), solo se lo chiedi.
+- il download dei modelli locali (Hugging Face) e di llama.cpp (GitHub), solo se lo chiedi;
+- le funzioni di rete, solo sulla rete locale e solo quando le usi: cartelle condivise degli altri PC, ricerca dei PC con CorbolIp, invio diretto tra due CorbolFile.
 
 La ricerca per significato non invia niente: indice e modello sono sul PC.

@@ -2,7 +2,7 @@
 
 ## The window
 - **Top bar**: new folder and new file, copy and move to the other pane, rename, delete, undo, search, ✨ meaning, filter, **Tools**, one or two panes, side panel and the **⋯** menu (AI assistant, hidden files, language, updates).
-- **Places** (left): **Bookmarks** (Ctrl+D adds the open folder; right click to remove it), the **user folders** (Home, Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive) and **Devices** with free space (red below 10%). USB sticks appear and disappear by themselves; a network drive whose server is off is marked *unreachable* and does not slow down startup.
+- **Places** (left): **Bookmarks** (Ctrl+D adds the open folder; right click to remove it), the **user folders** (Home, Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive) and **Devices** with free space (red below 10%). USB sticks appear and disappear by themselves; a network drive whose server is off is marked *unreachable* and does not slow down startup. Below there is **Network**: the recently opened PCs and the ones found by CorbolIp, *Open a PC...*, *Receive files from a PC...* and *Shared by this PC...*.
 - **Two panes** in the middle, each with its own tabs: the active one has the colored line on top. **Tab** switches pane, **F12** shows one or two panes, **Ctrl+U** swaps them.
 - **Side panel** (right): **Assistant** and **Preview**.
 - **Function keys** at the bottom, clickable as in Total Commander.
@@ -48,6 +48,13 @@ From the **Tools** menu:
 - **Compress to ZIP** and **Extract ZIP here**.
 - **Select / deselect by name**, **invert selection**.
 - **Index for search by meaning**.
+
+## Network
+- A click on a PC in the **Network** section (or `\\NAME` in the path) shows its shared folders; if it asks for user and password the Windows window shows up.
+- Right click on a folder → **Share on the network...**; **⋯** menu → **Folders shared by this PC...** to see them and stop sharing.
+- Right click on files and folders → **Send to a PC...**; on the other PC **Receive files from a PC...** and the same 6-digit code on both screens.
+
+All the details in [[Network and file exchange|Network-and-file-exchange]].
 
 ## Preview
 **F3** opens the preview: images, Windows thumbnails (videos, PDFs, documents), the beginning of text files, folder contents, with size and dates. With several files selected it shows how many they are and how much space they take.

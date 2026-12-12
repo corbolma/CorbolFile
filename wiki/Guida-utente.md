@@ -2,7 +2,7 @@
 
 ## La finestra
 - **Barra in alto**: nuova cartella e nuovo file, copia e sposta nell'altro pannello, rinomina, elimina, annulla, cerca, ✨ significato, filtro, **Strumenti**, uno o due pannelli, pannello laterale e il menu **⋯** (assistente IA, file nascosti, lingua, aggiornamenti).
-- **Luoghi** (a sinistra): **Preferiti** (Ctrl+D aggiunge la cartella aperta; tasto destro per toglierla), le **cartelle dell'utente** (Home, Desktop, Documenti, Download, Immagini, Musica, Video, OneDrive) e i **Dispositivi** con lo spazio libero (in rosso sotto il 10%). Le chiavette USB compaiono e spariscono da sole; un'unità di rete spenta è segnata *non raggiungibile* e non rallenta l'avvio.
+- **Luoghi** (a sinistra): **Preferiti** (Ctrl+D aggiunge la cartella aperta; tasto destro per toglierla), le **cartelle dell'utente** (Home, Desktop, Documenti, Download, Immagini, Musica, Video, OneDrive) e i **Dispositivi** con lo spazio libero (in rosso sotto il 10%). Le chiavette USB compaiono e spariscono da sole; un'unità di rete spenta è segnata *non raggiungibile* e non rallenta l'avvio. Sotto c'è **Rete**: i PC aperti di recente e quelli trovati da CorbolIp, *Apri un PC...*, *Ricevi file da un PC...* e *Condivise da questo PC...*.
 - **Due pannelli** al centro, ognuno con le sue schede: quello attivo ha la riga colorata in alto. **Tab** passa all'altro, **F12** mostra uno o due pannelli, **Ctrl+U** li scambia.
 - **Pannello laterale** (a destra): **Assistente** e **Anteprima**.
 - **Tasti funzione** in basso, cliccabili come in Total Commander.
@@ -48,6 +48,13 @@ Dal menu **Strumenti**:
 - **Comprimi in ZIP** ed **Estrai ZIP qui**.
 - **Seleziona / deseleziona per nome**, **inverti selezione**.
 - **Indice per la ricerca per significato**.
+
+## Rete
+- Un clic su un PC della sezione **Rete** (o `\\NOME` nel percorso) mostra le sue cartelle condivise; se chiede utente e password compare la finestra di Windows.
+- Tasto destro su una cartella → **Condividi sulla rete...**; menu **⋯** → **Cartelle condivise da questo PC...** per vederle e smettere di condividere.
+- Tasto destro su file e cartelle → **Invia a un PC...**; sull'altro PC **Ricevi file da un PC...** e lo stesso codice di 6 cifre sui due schermi.
+
+Tutti i dettagli in [[Rete e scambio di file|Rete-e-scambio-file]].
 
 ## Anteprima
 **F3** apre l'anteprima: immagini, miniature di Windows (video, PDF, documenti), inizio dei file di testo, contenuto delle cartelle, con dimensione e date. Con più file selezionati mostra quanti sono e quanto occupano.

@@ -37,6 +37,15 @@ Usually the login has expired: open a terminal, run `claude` and log in again. I
 ### The local assistant is slow
 On the processor an 8-9 billion parameter model writes slowly and the first start loads 6 GB from disk. Turn on **Use the graphics card** if the PC has a suitable one, or use Claude for complex requests.
 
+### How do I move files from one PC to another?
+If the other PC has CorbolFile: there open **Receive files from a PC...**, here right click → **Send to a PC...** and check that the 6-digit code is the same. Otherwise share a folder (**Share on the network...**) and open it from the other PC with `\\PCNAME\Name`. See [[Network and file exchange|Network-and-file-exchange]].
+
+### Why is a private network needed?
+On a public network (café, hotel, airport) Windows hides the PC from the others, and rightly so. CorbolFile shares and receives only on private networks: make private only your home or office network.
+
+### Is the direct transfer safe?
+Files travel encrypted and signed; the same 6-digit code on both screens guarantees you are talking to that very PC. The receiver accepts each transfer, listens only while the window is open (10 minutes at a time at most) and never overwrites anything.
+
 ### CorbolFile is in Italian (or English) but I want the other language
 By default it follows the Windows language. **⋯ → Lingua / Language** and choose. Want another language? See [[Languages and translations|Languages-and-translations]].
 
@@ -44,6 +53,7 @@ By default it follows the Windows language. **⋯ → Lingua / Language** and ch
 There is no telemetry. The only connections are:
 - the update check, once a day on `api.github.com` (turn it off from **⋯ → Check automatically**), and the download of the installer from GitHub when you confirm it;
 - the assistant, only when you use it, towards the service you chose (with the local assistant nothing leaves the PC);
-- the download of local models (Hugging Face) and llama.cpp (GitHub), only if you ask for it.
+- the download of local models (Hugging Face) and llama.cpp (GitHub), only if you ask for it;
+- the network features, only on the local network and only when you use them: shared folders of other PCs, finding PCs with CorbolIp, direct transfer between two CorbolFiles.
 
 Search by meaning sends nothing: index and model are on the PC.

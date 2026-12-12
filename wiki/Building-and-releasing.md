@@ -15,6 +15,9 @@ You do need the **.NET Framework 4.x Developer Pack** (in `Reference Assemblies`
 | `FileAi.cs` · `Assistant.cs` | assistant instructions and context, plan and its execution, chat panel, AI rename |
 | `Tools.cs` | bulk rename, disk usage, duplicates, advanced search |
 | `Semantic.cs` | search by meaning: text reading (IFilter, OCR), reader process, embeddings engine, index, windows |
+| `Net.cs` | Network section of Places, shared folders of `\\PC` (NetShareEnum), sign-in with the Windows window, PCs found by CorbolIp |
+| `Share.cs` | *Share on the network* and *Folders shared by this PC* (PowerShell, with administrator confirmation) |
+| `Transfer.cs` · `TransferUi.cs` | direct transfer between two CorbolFiles: UDP discovery, ECDH, AES + HMAC, *Receive files* and *Send to a PC* windows |
 | `Ai.cs` · `AiLocal.cs` | AI services, settings, local assistant (model catalog, verified download, `llama-server`) |
 | `Lang.cs` | interface language (`L.T`, `L.F`), shared by app and installer |
 | `Updater.cs` | automatic update from GitHub |
@@ -26,6 +29,7 @@ You do need the **.NET Framework 4.x Developer Pack** (in `Reference Assemblies`
 | `build.bat` | builds `CorbolFile.exe` |
 | `build-installer.bat` | builds app + installer in `dist\CorbolFile-Setup-X.Y.Z.exe` |
 | `bump-version.ps1` | updates the version in `Version.cs` |
+| `test-net.bat` | network tests (`tests\NetTests.cs`, `tests\XferTests.cs`): paths, sharing, encryption and real transfers on 127.0.0.1; `--live` also tries the real network |
 
 ## Building
 ```bat

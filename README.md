@@ -52,6 +52,15 @@ Descrivi il file invece di ricordarne il nome: **«la fattura della caldaia»**,
 - **Tutto sul PC:** l'indice sta in `%LOCALAPPDATA%\CorbolFile\index`, nessun testo esce dal computer. Si attiva dalla finestra della ricerca (*Impostazioni indice…*, o menu Strumenti); cartelle predefinite Desktop, Documenti, Download e Immagini, a scelta altre (non di rete).
 - **Leggero:** lavora in background a bassa priorità, solo sui file nuovi o cambiati (si accorge delle modifiche), salta cartelle nascoste e di sistema, `node_modules`, file solo online di OneDrive. I file si leggono in un processo a parte: un filtro che si blocca su un file rovinato non tocca CorbolFile.
 
+## Rete e scambio di file
+Per passare file tra i PC di casa o dell'ufficio, senza Internet né servizi esterni:
+
+- **Sezione Rete nei Luoghi**: i PC aperti di recente e quelli con cartelle condivise trovati da [CorbolIp](https://github.com/corbolma/CorbolIp). Un clic su `\\PC` mostra le sue cartelle condivise; se chiede utente e password compare la finestra di Windows (le credenziali le salva Windows, se vuoi, non CorbolFile).
+- **Condividi sulla rete...** (tasto destro su una cartella): sola lettura di base, con il tuo utente o con un utente nuovo solo per quella condivisione, mai con *Tutti* né senza password; niente dischi interi o cartelle di sistema. Controlla che la rete sia privata e attiva la condivisione file nel firewall solo per le reti private, con la conferma da amministratore. **Cartelle condivise da questo PC...** per vederle e smettere di condividere.
+- **Invia a un PC...** / **Ricevi file da un PC...**: invio diretto tra due CorbolFile. Chi riceve ascolta solo mentre la finestra è aperta (10 minuti per volta) e solo su una rete privata; i due PC si scambiano una chiave ECDH e mostrano lo **stesso codice di 6 cifre**, che chi riceve controlla prima di accettare. I file viaggiano cifrati (AES-256) e firmati (HMAC-SHA256), arrivano in `Download\Ricevuti` senza sovrascrivere niente.
+
+Dettagli nella wiki: [Rete e scambio di file](https://github.com/corbolma/CorbolFile/wiki/Rete-e-scambio-file).
+
 ## Tastiera
 | Tasti | |
 |---|---|
@@ -65,6 +74,8 @@ Descrivi il file invece di ricordarne il nome: **«la fattura della caldaia»**,
 | Canc/F8 · Maiusc+Canc | Cestino · elimina definitivamente (chiede Windows) |
 | Ctrl+C/X/V · Ctrl+Z · Ctrl+Maiusc+C | appunti · annulla · copia il percorso |
 | Alt+Invio · F9 · Maiusc+F2 · Ctrl+K · F1 | proprietà · terminale · confronta pannelli · assistente · aiuto |
+
+Condividere una cartella e aprire il firewall per ricevere file sono le uniche cose che chiedono i permessi di amministratore, con la conferma di Windows.
 
 Le schede aperte nei due pannelli si ritrovano alla riapertura.
 
@@ -90,10 +101,17 @@ Serve Windows 10/11 con il **.NET Framework 4.x Developer Pack** (per la facade 
 | `FileAi.cs` · `Assistant.cs` | istruzioni e contesto dell'assistente, piano e sua esecuzione, pannello chat, rinomina con l'IA |
 | `Tools.cs` | rinomina più file, uso del disco, duplicati, ricerca avanzata |
 | `Semantic.cs` | ricerca per significato: lettura del testo (IFilter, OCR), processo lettore, motore degli embeddings, indice, finestre |
+| `Net.cs` · `Share.cs` | sezione Rete, cartelle condivise degli altri PC, *Condividi sulla rete* |
+| `Transfer.cs` · `TransferUi.cs` | invio diretto tra due CorbolFile (ECDH, AES + HMAC, codice di 6 cifre) |
 | `Ai.cs` · `AiLocal.cs` · `Lang.cs` · `Updater.cs` · `Setup.cs` | in comune con le altre app Corbol |
+
+Test della rete: `test-net.bat` (percorsi, condivisione, cifratura e invii veri su 127.0.0.1; `--live` prova anche la rete vera).
 
 ### Lingua
 Italiano e inglese; menu ⋯ → *Lingua / Language*. Altre lingue con un file di testo: vedi [lang/README.md](lang/README.md).
+
+## In English
+CorbolFile is a dual-pane file manager for Windows with an AI assistant (Italian and English interface). Since 0.3.0 it also moves files between the PCs of your network: a **Network** section in Places opens the shared folders of other PCs (including the ones found by CorbolIp), **Share on the network...** shares a folder read-only by default with a user that has a password (never *Everyone*), and **Send to a PC...** / **Receive files from a PC...** sends files directly to another CorbolFile, encrypted, after both PCs show the same 6-digit code. See the [wiki](https://github.com/corbolma/CorbolFile/wiki/Network-and-file-exchange).
 
 ## Licenza
 MIT — © 2026 Mauro Corboli

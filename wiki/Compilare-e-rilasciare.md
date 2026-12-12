@@ -15,6 +15,9 @@ Serve però il **.NET Framework 4.x Developer Pack** (in `Reference Assemblies`)
 | `FileAi.cs` · `Assistant.cs` | istruzioni e contesto dell'assistente, piano e sua esecuzione, pannello chat, rinomina con l'IA |
 | `Tools.cs` | rinomina più file, uso del disco, duplicati, ricerca avanzata |
 | `Semantic.cs` | ricerca per significato: lettura del testo (IFilter, OCR), processo lettore, motore degli embeddings, indice, finestre |
+| `Net.cs` | sezione Rete dei Luoghi, cartelle condivise di `\\PC` (NetShareEnum), accesso con la finestra di Windows, PC trovati da CorbolIp |
+| `Share.cs` | *Condividi sulla rete* e *Cartelle condivise da questo PC* (PowerShell, con la conferma da amministratore) |
+| `Transfer.cs` · `TransferUi.cs` | invio diretto tra due CorbolFile: ricerca UDP, ECDH, AES + HMAC, finestre *Ricevi file* e *Invia a un PC* |
 | `Ai.cs` · `AiLocal.cs` | servizi IA, impostazioni, assistente locale (catalogo dei modelli, download verificato, `llama-server`) |
 | `Lang.cs` | lingua dell'interfaccia (`L.T`, `L.F`), condiviso da app e installer |
 | `Updater.cs` | aggiornamento automatico da GitHub |
@@ -26,6 +29,7 @@ Serve però il **.NET Framework 4.x Developer Pack** (in `Reference Assemblies`)
 | `build.bat` | compila `CorbolFile.exe` |
 | `build-installer.bat` | compila app + installer in `dist\CorbolFile-Setup-X.Y.Z.exe` |
 | `bump-version.ps1` | aggiorna la versione in `Version.cs` |
+| `test-net.bat` | test della rete (`tests\NetTests.cs`, `tests\XferTests.cs`): percorsi, condivisione, cifratura e invii veri su 127.0.0.1; `--live` prova anche la rete vera |
 
 ## Compilare
 ```bat

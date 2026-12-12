@@ -345,7 +345,7 @@ namespace CorbolFile
 
         void ShowTabMenu(PaneTab t, Point pt)
         {
-            var m = new ContextMenuStrip { Font = new Font("Segoe UI", 12f) };
+            var m = new ContextMenuStrip();
             int i = Tabs.IndexOf(t);
             m.Items.Add(L.T("Chiudi la scheda", "Close tab") + "\tCtrl+W", null, delegate { CloseTab(t); });
             m.Items.Add(L.T("Chiudi le altre schede", "Close other tabs"), null, delegate { CloseOtherTabs(t); });

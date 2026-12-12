@@ -166,6 +166,17 @@ namespace CorbolFile
 
             // luoghi
             BuildPlaces();
+            // i link della Rete non hanno icona: il testo parte dove partono le icone delle altre voci
+            places.DrawMode = TreeViewDrawMode.OwnerDrawText;
+            places.DrawNode += (s, e) =>
+            {
+                if (!(e.Node.Tag is NetAction) || e.Bounds.IsEmpty) { e.DrawDefault = true; return; }
+                int shift = placeIcons.ImageSize.Width + 5;
+                var r = new Rectangle(e.Bounds.X - shift, e.Bounds.Y, e.Bounds.Width + shift, e.Bounds.Height);
+                using (var bg = new SolidBrush(places.BackColor)) e.Graphics.FillRectangle(bg, r);
+                TextRenderer.DrawText(e.Graphics, e.Node.Text, places.Font, r, e.Node.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            };
             places.NodeMouseClick += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left && e.Node.Tag is string) { active.Navigate((string)e.Node.Tag); active.List.Focus(); }

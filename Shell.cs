@@ -429,12 +429,31 @@ namespace CorbolFile
         static readonly HashSet<ToolStripDropDown> menus = new HashSet<ToolStripDropDown>();
         static readonly HashSet<ToolStripDropDownItem> items = new HashSet<ToolStripDropDownItem>();
 
+        // carattere dei menu, lo stesso delle altre app Corbol (CorbolCalc, Corbol3D): le barre sono a 12 punti
+        // e i loro menu lo erediterebbero
+        public static readonly Font MenuFont = new Font("Segoe UI", 9f);
+
         // menu col tasto destro (ContextMenuStrip): i suoi sottomenu
         public static void Keep(ToolStripDropDown dd)
         {
+            dd.Font = MenuFont;
+            Shortcuts(dd);
             if (!menus.Add(dd)) return;
             dd.Disposed += delegate { menus.Remove(dd); };
+            dd.Opening += delegate { Shortcuts(dd); };
             dd.Opened += delegate { KeepChildren(dd); };
+        }
+
+        // "Testo\tCtrl+H": il menu non allinea il tab, la scorciatoia va nella sua colonna a destra
+        static void Shortcuts(ToolStripDropDown dd)
+        {
+            foreach (var it in dd.Items.OfType<ToolStripMenuItem>())
+            {
+                int t = it.Text == null ? -1 : it.Text.IndexOf('\t');
+                if (t < 0) continue;
+                it.ShortcutKeyDisplayString = it.Text.Substring(t + 1);
+                it.Text = it.Text.Substring(0, t);
+            }
         }
 
         static void KeepChildren(ToolStripDropDown dd)
@@ -445,10 +464,12 @@ namespace CorbolFile
         // pulsante della barra o voce con sottomenu
         public static void Keep(ToolStripDropDownItem item)
         {
+            item.DropDown.Font = MenuFont;
+            Shortcuts(item.DropDown);
             if (!items.Add(item)) return;
             item.Disposed += delegate { items.Remove(item); };
             // registrato dopo chi riempie il menu all'apertura: la misura è quella vera
-            item.DropDownOpening += delegate { ChooseDirection(item); };
+            item.DropDownOpening += delegate { Shortcuts(item.DropDown); ChooseDirection(item); };
             item.DropDownOpened += delegate { KeepChildren(item.DropDown); };   // anche i sottomenu creati all'apertura
         }
 

@@ -152,6 +152,16 @@ namespace CorbolFile
                 f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
                 bmp.Save(System.IO.Path.Combine(dir, "corbolfile-rete.png"), System.Drawing.Imaging.ImageFormat.Png);
             }
+            // il menu ⋯, disegnato senza aprirlo: il carattere deve essere quello delle altre app Corbol
+            var more = (System.Windows.Forms.ToolStripDropDownButton)typeof(MainForm).GetField("moreButton", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f);
+            var dd = more.DropDown;
+            Console.WriteLine("Carattere del menu ⋯: " + dd.Font.Name + " " + dd.Font.SizeInPoints);
+            dd.Size = dd.GetPreferredSize(System.Drawing.Size.Empty);
+            using (var bmp = new System.Drawing.Bitmap(dd.Width, dd.Height))
+            {
+                dd.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, dd.Width, dd.Height));
+                bmp.Save(System.IO.Path.Combine(dir, "menu-altro.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
             // finestre della condivisione con uno stato inventato (nessun PowerShell, niente da amministratore)
             foreach (var lang in new[] { "it", "en" })
             {

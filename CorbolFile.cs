@@ -422,6 +422,7 @@ namespace CorbolFile
                        (NetPlaces.LastError.Length > 0 ? "\n" + NetPlaces.LastError : ""),
                        () => NetPlaces.Search(true));
             action(L.T("Apri un PC...", "Open a PC..."), L.T("Scrivi il nome o l'indirizzo IP di un PC della rete", "Type the name or IP address of a PC on the network"), OpenPcPrompt);
+            action(L.T("Ricevi file da un PC...", "Receive files from a PC..."), L.T("Un altro PC con CorbolFile ti invia file e cartelle direttamente, cifrati", "Another PC with CorbolFile sends you files and folders directly, encrypted"), ReceiveFromPc);
             action(L.T("Condivise da questo PC...", "Shared by this PC..."), L.T("Le cartelle di questo PC che gli altri possono aprire", "The folders of this PC that the others can open"), ShowShares);
             places.ExpandAll();
             places.ShowNodeToolTips = true;
@@ -468,6 +469,17 @@ namespace CorbolFile
         void ShareFolder(string path)
         {
             using (var f = new ShareForm(path)) f.ShowDialog(this);
+        }
+
+        void SendToPc(List<string> paths)
+        {
+            if (paths.Count == 0) return;
+            new SendForm(paths) { Owner = this }.Show();
+        }
+
+        void ReceiveFromPc()
+        {
+            ReceiveForm.ShowOne(this, dir => { active.Navigate(dir); active.List.Focus(); Activate(); });
         }
 
         void ShowShares()
@@ -600,6 +612,7 @@ namespace CorbolFile
             more.DropDownItems.Add(L.T("Assistente IA…", "AI assistant…"), null, delegate { AiDialog(); });
             more.DropDownItems.Add(Corbol.Link.OpenInMenu(L.T("App Corbol", "Corbol apps"), null));
             more.DropDownItems.Add(L.T("Cartelle condivise da questo PC…", "Folders shared by this PC…"), null, delegate { ShowShares(); });
+            more.DropDownItems.Add(L.T("Ricevi file da un PC…", "Receive files from a PC…"), null, delegate { ReceiveFromPc(); });
             var hidden = new ToolStripMenuItem(L.T("Mostra file nascosti", "Show hidden files") + "\tCtrl+H") { Checked = FilePane.ShowHidden };
             hidden.Click += delegate { ToggleHidden(); hidden.Checked = FilePane.ShowHidden; };
             more.DropDownItems.Add(hidden);
@@ -917,6 +930,8 @@ namespace CorbolFile
                 add(L.T("Copia percorso", "Copy path"), "Ctrl+Maiusc+C", CopyPaths);
                 add(L.T("Mostra in Esplora file", "Show in File Explorer"), "", () => Shell.ShowInExplorer(first.Path));
                 var selPaths = pane.SelectedPaths();
+                if (first.Kind != EntryKind.Drive && first.Kind != EntryKind.Up)
+                    add(L.T("Invia a un PC…", "Send to a PC…"), "", () => SendToPc(selPaths));
                 menu.Items.Add(Corbol.Link.OpenInMenu(() => selPaths));
                 if (first.IsDir) add(L.T("Calcola dimensione", "Compute size"), L.T("Spazio", "Space"), () => pane.ComputeSizes(sel));
                 if (first.IsDir && first.Kind == EntryKind.Dir && sel.Count == 1 && !first.Path.StartsWith(@"\\") && !Files.IsNetwork(first.Path))

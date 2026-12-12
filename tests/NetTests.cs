@@ -117,6 +117,7 @@ namespace CorbolFile
             Check("al massimo " + NetPlaces.MaxRecent, NetPlaces.AddRecent(many, @"\\NUOVO").Count, NetPlaces.MaxRecent);
 
             ShareChecks();
+            XferTests.Run(Section, Check);
 
             Console.WriteLine(fail == 0 ? "Tutti i " + total + " controlli passati." : fail + " controlli falliti su " + total + ".");
             if (args.Contains("--live")) Live();
@@ -168,6 +169,19 @@ namespace CorbolFile
                     frm.AcceptButton.PerformClick();
                 });
                 Photo(new SharesForm(ShareAdmin.ParseStatus(Status1)), System.IO.Path.Combine(dir, "condivise-" + lang + ".png"), null);
+                // invio diretto: chi riceve con una richiesta in arrivo, chi invia con il codice
+                var demoOffer = new XferOffer { From = "PcLavoro", Ip = "192.168.1.7", Code = "482913" };
+                demoOffer.Items.Add(new XferItem { Rel = "Foto vacanze", Dir = true });
+                for (int i = 1; i <= 12; i++) demoOffer.Items.Add(new XferItem { Rel = "Foto vacanze\\IMG_" + (4000 + i) + ".jpg", Size = 29L * 1024 * 1024 });
+                demoOffer.Items.Add(new XferItem { Rel = "Preventivo.pdf", Size = 3L * 1024 * 1024 });
+                Photo(new ReceiveForm(ShareAdmin.ParseStatus(Status1)), System.IO.Path.Combine(dir, "ricevi-" + lang + ".png"), frm => ((ReceiveForm)frm).ShowOffer(demoOffer, a => { }));
+                Photo(new ReceiveForm(ShareAdmin.ParseStatus(Status1)), System.IO.Path.Combine(dir, "ricevi-fatto-" + lang + ".png"),
+                      frm => ((ReceiveForm)frm).Finished(new XferResult { Ok = true, From = "PcLavoro", Files = 13, Bytes = 351L * 1024 * 1024 }));
+                Photo(new ReceiveForm(ShareAdmin.ParseStatus("NET|21|Public|Internet|H6745-5G|Wi-Fi\nEND")), System.IO.Path.Combine(dir, "ricevi-pubblica-" + lang + ".png"), null);
+                var peers = new List<XferPeer> { new XferPeer { Name = "PcLavoro", User = "mario", Ip = "192.168.1.7", Port = Xfer.TcpPort },
+                                                 new XferPeer { Name = "AsusKatia", User = "katia", Ip = "192.168.1.12", Port = 47900 } };
+                Photo(new SendForm(new[] { @"C:\Foto vacanze", @"C:\Preventivo.pdf", @"C:\nota.txt" }, peers), System.IO.Path.Combine(dir, "invia-" + lang + ".png"),
+                      frm => ((SendForm)frm).ShowCode("482913", "PcLavoro"));
             }
             L.Set("it");
             Console.WriteLine("Foto in " + dir);

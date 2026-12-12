@@ -331,7 +331,7 @@ Get-SmbShare | Where-Object { -not $_.Special -and $_.ShareType -eq 'FileSystemD
             return File.Exists(p) ? p : "powershell.exe";
         }
 
-        static string RunPs(string script, int timeout)
+        internal static string RunPs(string script, int timeout)
         {
             var psi = new ProcessStartInfo(PowerShellExe(), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };

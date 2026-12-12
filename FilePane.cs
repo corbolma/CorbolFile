@@ -400,10 +400,12 @@ namespace CorbolFile
         public void Navigate(string path, string focus, bool history)
         {
             path = Files.Normalize(path);
-            if (path != Files.Computer && !Directory.Exists(path))
+            signInAsked = null;   // nuova cartella scelta da chi usa l'app: se serve, si richiede utente e password
+            if (path != Files.Computer && !NetPlaces.IsServer(path) && !Directory.Exists(path))
             {
                 if (File.Exists(path)) { focus = System.IO.Path.GetFileName(path); path = System.IO.Path.GetDirectoryName(path); }
-                else { Flash(L.F("Cartella non trovata: {0}", "Folder not found: {0}", path)); return; }
+                // \\PC\cartella senza accesso sembra non esistere: la si apre lo stesso, l'errore dirà se serve un utente
+                else if (!path.StartsWith(@"\\")) { Flash(L.F("Cartella non trovata: {0}", "Folder not found: {0}", path)); return; }
             }
             if (Tab.Results != null) StopSearch();
             bool same = Files.Same(path, Tab.Path) && Tab.Results == null;
@@ -480,15 +482,24 @@ namespace CorbolFile
             int top = 0;
             try { if (same && List.TopItem != null) top = List.TopItem.Index; } catch { }
             loaded = path;
+            bool needSignIn = false;
             Task.Factory.StartNew(() =>
             {
                 try { return Files.List(path, hidden); }
-                catch (Exception ex) { loadError = ex is UnauthorizedAccessException ? L.T("Accesso negato a questa cartella.", "Access to this folder is denied.") : ex.Message; return new List<Entry>(); }
+                catch (Exception ex)
+                {
+                    needSignIn = path.StartsWith(@"\\") && NetPlaces.IsAuthError(ex);
+                    loadError = ex is NetAuthException ? ex.Message
+                              : ex is UnauthorizedAccessException || needSignIn ? L.T("Accesso negato a questa cartella.", "Access to this folder is denied.") : ex.Message;
+                    return new List<Entry>();
+                }
             }).ContinueWith(t =>
             {
                 if (IsDisposed || gen != loadGen) return;
                 loading = false;
                 all = t.Result;
+                if (loadError == null && path.StartsWith(@"\\")) NetPlaces.Remember(path);
+                if (needSignIn) AskSignIn(path);
                 if (ShowUp && path != Files.Computer) all.Insert(0, new Entry { Kind = EntryKind.Up, Name = "..", Path = Files.Parent(path) ?? "" });
                 if (!same) ResetScroll();
                 ApplyView(false);
@@ -505,6 +516,24 @@ namespace CorbolFile
                 Watch(path);
                 if (PathChanged != null) PathChanged();
             }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Un PC della rete chiede utente e password: la finestra di Windows (con "Memorizza credenziali"), una volta sola per
+        // ogni apertura; se l'accesso riesce la cartella si ricarica
+        string signInAsked;
+
+        void AskSignIn(string path)
+        {
+            string server = NetPlaces.ServerOf(path);
+            if (server == null || Files.Same(signInAsked, server)) return;
+            signInAsked = server;
+            BeginInvoke((Action)(() =>
+            {
+                if (IsDisposed || !Files.Same(Tab.Path, path)) return;
+                string err = NetPlaces.SignIn(FindForm(), server);
+                if (err == null) Reload();
+                else if (err.Length > 0) Flash(err);
+            }));
         }
 
         // Aggiornamento automatico quando la cartella cambia (anche per mano di altri programmi)

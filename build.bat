@@ -27,7 +27,7 @@ set WINRT=/r:"%WINMD%\Windows.Foundation.winmd" /r:"%WINMD%\Windows.Media.winmd"
 "%CSC%" /nologo /codepage:65001 /target:winexe /optimize+ /nowarn:1701 /out:CorbolFile.exe %ICON% ^
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll ^
   /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll %WINRT% ^
-  CorbolFile.cs FilePane.cs Files.cs Shell.cs Preview.cs FileAi.cs Assistant.cs Tools.cs Ai.cs AiLocal.cs Semantic.cs Lang.cs Updater.cs Version.cs CorbolLink.cs %LANGRES%
+  CorbolFile.cs FilePane.cs Files.cs Shell.cs Preview.cs FileAi.cs Assistant.cs Tools.cs Ai.cs AiLocal.cs Semantic.cs Lang.cs Updater.cs Version.cs CorbolLink.cs Net.cs %LANGRES%
 if errorlevel 1 (
   echo Compilazione fallita.
   exit /b 1

@@ -161,6 +161,7 @@ namespace CorbolFile
         public static List<Entry> List(string dir, bool hidden)
         {
             if (dir == Computer) return Drives();
+            if (NetPlaces.IsServer(dir)) return NetPlaces.Shares(dir);   // \\PC: le sue cartelle condivise
             var list = new List<Entry>();
             foreach (var fi in new DirectoryInfo(dir).EnumerateFileSystemInfos())
             {
@@ -175,7 +176,9 @@ namespace CorbolFile
         {
             if (string.IsNullOrEmpty(dir)) return null;
             if (dir.Length <= 3 && dir.EndsWith(":\\")) return Computer;   // da C:\ si sale a Questo PC
-            try { return Path.GetDirectoryName(dir.TrimEnd('\\')) ?? Computer; }   // \\server\share -> null -> Questo PC
+            if (NetPlaces.IsServer(dir)) return Computer;                  // da \\PC si sale a Questo PC
+            if (NetPlaces.IsShareRoot(dir)) return NetPlaces.ServerOf(dir); // da \\PC\cartella alle cartelle condivise di \\PC
+            try { return Path.GetDirectoryName(dir.TrimEnd('\\')) ?? Computer; }
             catch { return Computer; }
         }
 

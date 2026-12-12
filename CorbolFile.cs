@@ -169,15 +169,23 @@ namespace CorbolFile
             places.NodeMouseClick += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left && e.Node.Tag is string) { active.Navigate((string)e.Node.Tag); active.List.Focus(); }
+                if (e.Button == MouseButtons.Left && e.Node.Tag is NetAction) ((NetAction)e.Node.Tag).Run();
                 if (e.Button == MouseButtons.Right && e.Node.Parent != null && e.Node.Parent.Name == "bm") PlaceMenu(e.Node, places.PointToScreen(e.Location));
+                if (e.Button == MouseButtons.Right && e.Node.Parent != null && e.Node.Parent.Name == "net" && e.Node.Tag is string) NetPlaceMenu(e.Node, places.PointToScreen(e.Location));
             };
+            NetPlaces.Changed += delegate
+            {
+                try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)BuildPlaces); } catch { }
+            };
+            // PC della rete: se CorbolIp è aperta li chiede subito (senza avviarla)
+            Shown += delegate { if (NetPlaces.CorbolIpInstalled && Corbol.Link.IsRunning("CorbolIp")) NetPlaces.Search(false); };
             places.BeforeCollapse += (s, e) => e.Cancel = true;
             places.BeforeSelect += (s, e) => e.Cancel = !(e.Node.Tag is string);   // le intestazioni non si selezionano
             places.AllowDrop = true;
             places.DragOver += (s, e) =>
             {
                 var n = places.GetNodeAt(places.PointToClient(new Point(e.X, e.Y)));
-                e.Effect = n != null && n.Tag is string && (string)n.Tag != Files.Computer && e.Data.GetDataPresent(DataFormats.FileDrop)
+                e.Effect = n != null && n.Tag is string && (string)n.Tag != Files.Computer && !NetPlaces.IsServer((string)n.Tag) && e.Data.GetDataPresent(DataFormats.FileDrop)
                     ? ((e.KeyState & 8) != 0 ? DragDropEffects.Copy : DragDropEffects.Move) : DragDropEffects.None;
             };
             places.DragDrop += (s, e) =>
@@ -385,6 +393,35 @@ namespace CorbolFile
                 n.ImageIndex = n.SelectedImageIndex = icon(d.Path);
                 if (d.Size > 0 && d.Free < d.Size / 10) n.ForeColor = Color.Firebrick;   // meno del 10% libero
             }
+            // rete: PC aperti di recente e quelli con cartelle condivise trovati da CorbolIp
+            var net = header("net", L.T("Rete", "Network"));
+            int pcIcon = -1;
+            foreach (var h in NetPlaces.Hosts())
+            {
+                var n = net.Nodes.Add(h.Display);
+                n.Tag = h.Path;
+                n.ToolTipText = h.Path + (h.Ip.Length > 0 && !h.Path.EndsWith(h.Ip) ? " · " + h.Ip : "") +
+                                (h.From == "corbolip" ? " · " + L.T("trovato da CorbolIp", "found by CorbolIp") : h.From == "windows" ? " · " + L.T("noto a Windows", "known to Windows") : "");
+                if (pcIcon < 0) pcIcon = icon(@"\\" + Environment.MachineName);
+                n.ImageIndex = n.SelectedImageIndex = Math.Max(0, pcIcon);
+            }
+            Func<string, string, Action, TreeNode> action = (text, tip, run) =>
+            {
+                var a = net.Nodes.Add(text);
+                a.Tag = new NetAction { Run = run };
+                a.ForeColor = Color.FromArgb(0, 95, 184);
+                a.ToolTipText = tip;
+                a.ImageIndex = a.SelectedImageIndex = 0;
+                return a;
+            };
+            if (NetPlaces.Searching)
+                net.Nodes.Add(new TreeNode(L.T("ricerca dei PC...", "looking for PCs...")) { ForeColor = Color.Gray, ImageIndex = 0, SelectedImageIndex = 0 });
+            else if (NetPlaces.CorbolIpInstalled)
+                action(L.T("Cerca i PC con CorbolIp", "Find PCs with CorbolIp"),
+                       L.T("CorbolIp scansiona la rete locale e qui compaiono i PC con cartelle condivise", "CorbolIp scans the local network and the PCs with shared folders show up here") +
+                       (NetPlaces.LastError.Length > 0 ? "\n" + NetPlaces.LastError : ""),
+                       () => NetPlaces.Search(true));
+            action(L.T("Apri un PC...", "Open a PC..."), L.T("Scrivi il nome o l'indirizzo IP di un PC della rete", "Type the name or IP address of a PC on the network"), OpenPcPrompt);
             places.ExpandAll();
             places.ShowNodeToolTips = true;
             places.SelectedNode = null;
@@ -403,6 +440,39 @@ namespace CorbolFile
             });
             MenuScreen.Keep(m);
             m.Show(pt);
+        }
+
+        // Tasto destro su un PC della rete
+        void NetPlaceMenu(TreeNode n, Point pt)
+        {
+            var m = new ContextMenuStrip();
+            string p = (string)n.Tag;
+            m.Items.Add(L.T("Apri in una nuova scheda", "Open in a new tab"), null, delegate { active.OpenTab(p); });
+            m.Items.Add(L.T("Apri in Esplora file", "Open in File Explorer"), null, delegate
+            {
+                try { System.Diagnostics.Process.Start("explorer.exe", "\"" + p + "\""); } catch { }
+            });
+            m.Items.Add(L.T("Accedi con un altro utente...", "Sign in with another user..."), null, delegate
+            {
+                string err = NetPlaces.SignIn(this, p);
+                if (err == null) { active.Navigate(p); active.List.Focus(); }
+                else if (err.Length > 0) MessageBox.Show(this, err, "CorbolFile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            });
+            if (NetPlaces.Recent.Any(r => Files.Same(r, p)))
+                m.Items.Add(L.T("Togli dai recenti", "Remove from recent"), null, delegate { NetPlaces.Forget(p); });
+            MenuScreen.Keep(m);
+            m.Show(pt);
+        }
+
+        // "Apri un PC...": nome o indirizzo IP, con o senza \\ davanti
+        void OpenPcPrompt()
+        {
+            string s = Ui.Prompt(this, L.T("Apri un PC", "Open a PC"),
+                L.T("Nome o indirizzo IP del PC (es. PC-UFFICIO o 192.168.1.20):", "Name or IP address of the PC (e.g. OFFICE-PC or 192.168.1.20):"), "");
+            if (string.IsNullOrWhiteSpace(s)) return;
+            s = s.Trim().TrimStart('\\', '/').Replace('/', '\\');
+            active.Navigate(@"\\" + s);
+            active.List.Focus();
         }
 
         void AddBookmark()

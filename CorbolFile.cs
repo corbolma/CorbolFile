@@ -55,7 +55,8 @@ namespace CorbolFile
         // Cambio di lingua: la finestra nuova prende il posto di quella vecchia senza chiudere l'app
         public static void SetMainForm(Form f) { context.MainForm = f; }
 
-        // Comandi dalle altre app Corbol (CorbolLink.cs): open <cartella o file> mostra la cartella (e seleziona il file)
+        // Comandi dalle altre app Corbol (CorbolLink.cs): open <cartella o file> mostra la cartella (e seleziona il file);
+        // search <domanda> [cartella] cerca per significato
         static void StartLink()
         {
             Corbol.Link.Start("CorbolFile", L.T);
@@ -67,6 +68,20 @@ namespace CorbolFile
                 f.Activate();
                 f.OpenFromLink(a);
                 return "ok";
+            });
+            // search <domanda> [cartella]: i file più vicini per significato, come TSV (path, score, snippet). Solo lettura,
+            // dall'indice già fatto; gira sul thread della pipe, non su quello della finestra
+            Corbol.Link.Handle("search", false, delegate (List<string> a)
+            {
+                if (a.Count == 0 || a[0].Trim().Length == 0) throw new Exception("search: missing query");
+                string note;
+                var hits = SemIndex.Query(a[0], a.Count > 1 ? a[1] : null, 15, CancellationToken.None, out note);
+                if (hits.Count == 0) return note ?? "no files found";
+                var sb = new StringBuilder("path\tscore\tsnippet\n");
+                foreach (var h in hits)
+                    sb.Append(h.Path).Append('\t').Append(h.Score.ToString("0.000", CultureInfo.InvariantCulture)).Append('\t')
+                      .Append(System.Text.RegularExpressions.Regex.Replace(h.Snippet ?? "", @"\s+", " ")).Append('\n');
+                return sb.ToString();
             });
             Corbol.Link.Ready();
         }

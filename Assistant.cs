@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolFile
 {
@@ -169,13 +170,13 @@ namespace CorbolFile
             var cts = cancel;
             started = DateTime.Now;
             localStatus = null;
-            var cc = provider as ClaudeCodeProvider;
+            var cc = AiCore.Unwrap(provider) as ClaudeCodeEngine;   // il motore vero, dentro l'anonimizzazione
             if (cc != null && cc.Web)   // ricerche su internet: si vedono nella riga di attesa
                 cc.ToolUse = use => { try { BeginInvoke((Action)(() => { if (cancel == cts) { localStatus = AiWeb.Note(use).Trim('(', ')'); UpdateBusy(); } })); } catch { } };
             btSend.Enabled = false; btStop.Enabled = true;
             busyTimer.Start();
             UpdateBusy();
-            Task.Factory.StartNew(() => provider.Run(req, cts.Token), TaskCreationOptions.LongRunning).ContinueWith(t =>
+            Task.Factory.StartNew(() => provider.Run(req, null, cts.Token), TaskCreationOptions.LongRunning).ContinueWith(t =>
             {
                 cancel = null;
                 btSend.Enabled = true; btStop.Enabled = false;
@@ -259,7 +260,7 @@ namespace CorbolFile
             string missing;
             var provider = AiSettings.Create(out missing);
             if (provider == null) { error = missing; return null; }
-            var cc = provider as ClaudeCodeProvider;
+            var cc = AiCore.Unwrap(provider) as ClaudeCodeEngine;   // il motore vero, dentro l'anonimizzazione
             if (cc != null) cc.Web = false;   // per rinominare non serve internet
             var sb = new StringBuilder();
             sb.Append("Instruction: ").Append(instruction).Append("\nToday: ").Append(DateTime.Now.ToString("yyyy-MM-dd")).Append("\nFiles:\n");
@@ -277,7 +278,7 @@ namespace CorbolFile
                 }
             var req = new AiRequest { System = FilePrompt.RenameSystem() };
             req.Messages.Add(new AiMessage("user", sb.ToString()));
-            var res = provider.Run(req, cancel);
+            var res = provider.Run(req, null, cancel);
             if (res.Cancelled) { error = L.T("Interrotto.", "Stopped."); return null; }
             if (!res.Ok) { error = res.Error; return null; }
             var o = AiJson.ExtractObject(ReplyParser.StripFences(res.Text));

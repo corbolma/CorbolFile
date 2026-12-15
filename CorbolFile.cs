@@ -119,6 +119,7 @@ namespace CorbolFile
         }
 
         public static string Get(string key, string def) { string v; return values.TryGetValue(key, out v) ? v : def; }
+        public static void Remove(string key) { values.Remove(key); }
         public static int Get(string key, int def) { int v; return int.TryParse(Get(key, ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def; }
         public static bool Get(string key, bool def) { string v = Get(key, ""); return v == "1" ? true : v == "0" ? false : def; }
         public static void Set(string key, string v) { values[key] = (v ?? "").Replace("\r", " ").Replace("\n", " "); }
@@ -750,7 +751,7 @@ namespace CorbolFile
 
         void AiDialog()
         {
-            using (var f = new AiSettingsForm()) f.ShowDialog(this);
+            AiSettingsForm.ShowFor(this);
             assistant.UpdateService();
             UpdateWebDot();
         }

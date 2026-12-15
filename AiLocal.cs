@@ -34,6 +34,7 @@ namespace CorbolFile
         public string VisionFile, VisionUrl, VisionSha256;
         public long VisionSize;
         public bool Qwen;    // Qwen3.5 "pensa" prima di rispondere: qui si spegne
+        public bool Own;     // file .gguf scelto dall'utente: Id è il percorso, niente da scaricare né verificare
         public long TotalSize { get { return Size + VisionSize; } }
     }
 
@@ -77,6 +78,8 @@ namespace CorbolFile
 
         public static AiModel Find(string id)
         {
+            if (id != null && id.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+                return new AiModel { Id = id, Name = Path.GetFileNameWithoutExtension(id), FileName = Path.GetFileName(id), Own = true, Qwen = true };
             return Models.FirstOrDefault(m => m.Id == id);
         }
 
@@ -185,7 +188,7 @@ namespace CorbolFile
         }
 
         // Percorso del modello se scaricato e verificato, altrimenti null
-        public static string ModelPath(AiModel m) { return Verified(m.FileName, m.Size, m.Sha256); }
+        public static string ModelPath(AiModel m) { return m.Own ? (File.Exists(m.Id) ? m.Id : null) : Verified(m.FileName, m.Size, m.Sha256); }
 
         // Percorso del proiettore di visione se scaricato e verificato, altrimenti null
         public static string VisionPath(AiModel m) { return m.VisionFile == null ? null : Verified(m.VisionFile, m.VisionSize, m.VisionSha256); }
@@ -633,6 +636,7 @@ namespace CorbolFile
                 Model = "local",
                 DisplayName = Name + " (" + m.Name + ")",
                 Local = true,
+                NoVision = m.Own,             // di un file dell'utente non si ha il proiettore di visione: solo testo
                 TimeoutMs = 30 * 60 * 1000,   // su CPU la prima parola può tardare molto
                 Extra = extra
             };
@@ -732,6 +736,26 @@ namespace CorbolFile
                 using (var resp = (HttpWebResponse)req.GetResponse()) return resp.StatusCode == HttpStatusCode.OK;
             }
             catch { return false; }
+        }
+
+        // ---- Prova di velocità ----
+
+        // Token al secondo con il modello scelto, sul processore o sulla scheda video (serve il pacchetto llama.cpp per
+        // la scheda video, che fa girare anche la prova sul processore). Bloccante.
+        public double MeasureSpeed(bool gpu, CancellationToken cancel)
+        {
+            OpenAiEngine p;
+            lock (gate)
+            {
+                p = EnsureRunning(cancel, gpu ? "vulkan" : "cpu");
+                busy = true;
+            }
+            try { return p.MeasureSpeed(cancel); }
+            finally
+            {
+                busy = false;
+                Stop();     // la prossima richiesta riparte con la variante delle impostazioni
+            }
         }
 
         // Chiude llama-server (per esempio prima di cancellare i file o cambiare modello)
